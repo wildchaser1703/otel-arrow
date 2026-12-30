@@ -1,0 +1,65 @@
+name: Verify Cargo feature isolation
+
+on:
+  push:
+    branches: [verify-arrow-4094]
+
+permissions:
+  contents: read
+
+jobs:
+  rust-features:
+    if: github.repository == 'wildchaser1703/otel-arrow'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      CARGO_PROFILE_RELEASE_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9
+        with:
+          toolchain: 1.96.1
+      - name: Install SymCrypt # zizmor: ignore[self-repository] Use the same pinned SDK as Rust-CI.
+        if: runner.os == 'Windows'
+        uses: ./.github/actions/install-symcrypt
+      - name: Test feature validation
+        run: python .github/workflows/scripts/test_check_release_features.py
+      - name: Validate independent Cargo features
+        working-directory: rust/otap-dataflow
+        run: >-
+          python ../../.github/workflows/scripts/check_release_features.py
+          ${{ runner.os == 'Windows' && '--platform-only' || '' }}
+
+  checks:
+    if: github.repository == 'wildchaser1703/otel-arrow'
+    runs-on: ubuntu-latest
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9
+        with:
+          toolchain: 1.96.1
+          components: rustfmt, clippy
+      - name: Check repository and release scripts
+        run: |
+          python3 tools/sanitycheck.py
+          python3 tools/test_sanitycheck.py
+          python3 -m unittest discover -s .github/workflows/scripts -p 'test_*.py'
+          bash .github/workflows/scripts/test-plan-release.sh
+      - name: Check the publish plan without publishing
+        working-directory: rust/otap-dataflow
+        run: cargo xtask crates-publish check
+      - name: Check the Rust workspace
+        working-directory: rust/otap-dataflow
+        run: cargo xtask check
