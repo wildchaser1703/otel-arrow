@@ -1,5 +1,7 @@
 name: Verify Cargo feature isolation
 
+run-name: Verify Cargo features for otel-arrow 4094 at 528387e
+
 on:
   push:
     branches: [verify-arrow-4094]
@@ -20,6 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: 528387ea730cf9b653741b6c58cddaa55e916496
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9
         with:
@@ -45,6 +48,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: 528387ea730cf9b653741b6c58cddaa55e916496
           persist-credentials: false
           submodules: true
       - uses: dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9
